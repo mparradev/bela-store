@@ -19,6 +19,12 @@
 
 # production
 /build
+/local.db
+/local.db-shm
+/local.db-wal
+/storage/product-images/*
+!/storage/product-images/.gitkeep
+.npm-cache/
 
 # misc
 .DS_Store
@@ -32,6 +38,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel

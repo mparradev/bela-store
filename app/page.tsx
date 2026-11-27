@@ -1,69 +1,18 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, Truck, CreditCard, MessageCircle, ShieldCheck } from "lucide-react";
+import { categories, products } from "@/lib/products";
+import { ProductCard } from "@/components/product-card";
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+  const featured = products.filter((product) => product.featured).slice(0, 8);
+  return <main>
+    <section className="hero wrap">
+      <div className="hero-copy"><span className="eyebrow"><i /> COLECCIÓN PARA CADA DÍA</span><h1>Pequeñas cosas.<br /><em>Grandes sonrisas.</em></h1><p>Descubre detalles bonitos, útiles y llenos de personalidad para ti y para quienes más quieres.</p><div className="hero-buttons"><Link className="button button-primary" href="/productos">Explorar tienda <ArrowRight size={17} /></Link><Link className="text-link" href="/productos?categoria=Regalos">Ideas para regalar <ArrowUpRight size={16} /></Link></div><div className="hero-note"><span className="avatar-stack"><i>☺</i><i>♡</i><i>✿</i></span><span><b>Un mundo de cosas lindas</b><small>Descubre tus nuevos favoritos</small></span></div></div>
+      <div className="hero-art"><div className="hero-photo" role="img" aria-label="Selección de accesorios y regalos bonitos" /><div className="hero-sticker">cosas<br />bonitas<br /><b>♡</b></div><div className="hero-caption"><span>NUEVOS FAVORITOS</span><b>Un toque especial<br />para tu rutina</b></div><div className="hero-dot dot-one" /><div className="hero-dot dot-two" /></div>
+    </section>
+    <section className="category-section wrap section-space"><div className="section-heading"><div><span className="eyebrow">UN UNIVERSO DE DETALLES</span><h2>Encuentra tu <em>favorito</em></h2></div><Link className="text-link" href="/productos">Ver todas las categorías <ArrowRight size={16} /></Link></div><div className="category-grid">{categories.map((item, index) => <Link href={`/productos?categoria=${encodeURIComponent(item.category)}`} className={`category-tile cat-${index}`} key={item.category}><div className="category-photo" style={{ backgroundImage: `url('${item.image}')` }} /><span>{item.category}<ArrowUpRight size={15} /></span></Link>)}</div></section>
+    <section className="featured-section section-space"><div className="wrap"><div className="section-heading"><div><span className="eyebrow">SELECCIONADOS PARA TI</span><h2>Los más <em>queridos</em></h2><p>Esos pequeños hallazgos que hacen el día más especial.</p></div><Link className="button button-outline" href="/productos">Ver todos <ArrowRight size={16} /></Link></div><div className="product-grid">{featured.map((product) => <ProductCard key={product.id} product={product} />)}</div></div></section>
+    <section className="editorial wrap section-space"><div className="editorial-card editorial-travel"><div><span className="eyebrow">LISTA PARA LA AVENTURA</span><h2>Que cada viaje<br />cuente una historia.</h2><p>Maletas y esenciales para llevar<br />lo importante contigo.</p><Link href="/productos?categoria=Maletas" className="button button-dark">Descubrir colección <ArrowRight size={16} /></Link></div><div className="editorial-photo travel-photo" role="img" aria-label="Maleta lista para viajar" /></div><div className="editorial-card editorial-school"><div className="editorial-photo school-photo" role="img" aria-label="Útiles escolares coloridos" /><div><span className="eyebrow">VUELTA A CLASES</span><h2>Ideas frescas,<br />días geniales.</h2><p>Color y creatividad para<br />acompañar cada aventura.</p><Link href="/productos?categoria=Escolar" className="text-link">Ver útiles escolares <ArrowRight size={16} /></Link></div></div></section>
+    <section className="benefits wrap"><div><Truck /><span><b>Envíos a todo Bolivia</b><small>Consulta cobertura y tiempos</small></span></div><div><CreditCard /><span><b>Formas de pago</b><small>Opciones para tu comodidad</small></span></div><div><MessageCircle /><span><b>Estamos para ayudarte</b><small>Atención cercana y amable</small></span></div><div><ShieldCheck /><span><b>Compra con confianza</b><small>Información clara en cada paso</small></span></div></section>
+  </main>;
 }

@@ -123,13 +123,13 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     {query.archived && <p className="admin-success" role="status">Producto borrado de la tienda. Puedes restaurarlo desde el inventario.</p>}
     {query.restored && <p className="admin-success" role="status">Producto restaurado y publicado.</p>}
     {errorMessage(query.error) && <p className="admin-alert" role="alert">{errorMessage(query.error)}</p>}
-    {loadError && <p className="admin-alert" role="alert">No se pudieron consultar las categorías o productos. Comprueba la base de datos local.</p>}
+    {loadError && <p className="admin-alert" role="alert">No se pudo consultar la base de datos de la tienda. Verifica que Turso tenga las tablas creadas: descarga las variables de Vercel con <code>vercel env pull .env.local --environment=production</code> y ejecuta <code>npm run db:migrate</code>. Si la base está vacía, ejecuta también <code>npm run db:seed</code>.</p>}
     {query.edit && !selectedProduct && <p className="admin-alert" role="alert">No encontramos el producto para editar.</p>}
 
     <div className="admin-columns">
       <section className="checkout-form admin-card">
         <span className="eyebrow">CATÁLOGO</span><h2>{selectedProduct ? "Editar producto" : "Agregar producto"}</h2><p>{selectedProduct ? "Actualiza los datos del producto y guarda los cambios." : "Completa la información para agregar un producto a tu tienda."}</p>
-        {categoryRows.length === 0 ? <p className="admin-alert">No hay categorías disponibles. Ejecuta <code>npm run setup:local</code> para inicializar la tienda.</p> : <ProductForm categories={categoryRows} product={selectedProduct} />}
+        {categoryRows.length === 0 ? <p className="admin-alert">No hay categorías disponibles. Comprueba la conexión y el esquema de la base de datos de producción.</p> : <ProductForm categories={categoryRows} product={selectedProduct} />}
       </section>
 
       <section className="admin-card admin-inventory"><div className="admin-inventory-heading"><div><span className="eyebrow">INVENTARIO</span><h2>Productos ({inventoryTotal})</h2></div><Link className="text-link" href="/productos">Ver catálogo</Link></div>

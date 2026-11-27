@@ -2,7 +2,7 @@ import { loadEnvConfig } from "@next/env";
 import { createClient } from "@libsql/client";
 
 loadEnvConfig(process.cwd());
-const client = createClient({ url: process.env.DATABASE_URL ?? "file:./local.db", authToken: process.env.DATABASE_AUTH_TOKEN || undefined });
+const client = createClient({ url: process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || "file:./local.db", authToken: process.env.TURSO_AUTH_TOKEN || process.env.DATABASE_AUTH_TOKEN || undefined });
 
 const statements = [
   `CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, email_verified INTEGER, image TEXT, password_hash TEXT, role TEXT NOT NULL DEFAULT 'CUSTOMER', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,

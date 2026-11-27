@@ -33,7 +33,7 @@ Abre [http://localhost:3000](http://localhost:3000). El catálogo de demostraci�
 1. Instala y autentica la CLI de Turso (`turso auth login`).
 2. Crea una base: `turso db create mimo-bazar`.
 3. Copia la URL que devuelve `turso db show mimo-bazar --url` y genera un token con `turso db tokens create mimo-bazar`.
-4. Define `DATABASE_URL` y `DATABASE_AUTH_TOKEN` en el entorno con esos valores.
+4. Define `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` en el entorno con esos valores. También se aceptan `DATABASE_URL` y `DATABASE_AUTH_TOKEN`.
 5. Ejecuta `npm run db:migrate` para aplicar el esquema idempotente y `npm run db:seed` para cargar el catálogo demo cuando lo necesites.
 6. `npm run db:generate` genera SQL versionable desde `db/schema.ts`; revisa el archivo generado antes de adoptarlo en un flujo de migración de producción.
 

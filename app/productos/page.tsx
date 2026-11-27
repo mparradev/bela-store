@@ -14,5 +14,5 @@ async function ProductsContent({ searchParams }: { searchParams: Promise<Record<
 }
 
 export default function ProductsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  return <main className="wrap"><Suspense fallback={<div className="catalog-skeleton" aria-label="Cargando productos"><div /><div /><div /></div>}><ProductsContent searchParams={searchParams} /></Suspense></main>;
+  return <main className="wrap"><Suspense fallback={<section className="catalog-loading" aria-live="polite" aria-busy="true"><p className="eyebrow">MIMO BAZAR</p><h1>Productos</h1><p>Estamos cargando el catálogo…</p><div className="catalog-skeleton" aria-hidden="true"><div /><div /><div /></div></section>}><ProductsContent searchParams={searchParams} /></Suspense></main>;
 }

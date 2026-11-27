@@ -7,8 +7,8 @@ import { loadEnvConfig } from "@next/env";
 
 loadEnvConfig(process.cwd());
 
-const url = process.env.DATABASE_URL ?? "file:./local.db";
-const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || undefined });
+const url = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || "file:./local.db";
+const client = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN || process.env.DATABASE_AUTH_TOKEN || undefined });
 const db = drizzle(client);
 const slugify = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 

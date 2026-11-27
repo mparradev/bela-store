@@ -6,6 +6,21 @@ import { products as demoProducts, type Product } from "@/lib/products";
 
 export type CatalogFilters = { q?: string; categoria?: string; orden?: string; disponible?: string; ofertas?: string; page?: string };
 const pageSize = 20;
+const databaseTimeoutMs = 5000;
+
+async function withDatabaseTimeout<T>(query: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      query,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`La consulta superó ${databaseTimeoutMs} ms.`)), databaseTimeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 function toProduct(row: { id: string; name: string; category: string; price: number; oldPrice: number | null; image: string | null; description: string; stock: number; isNew: boolean; featured: boolean }): Product {
   return { id: row.id, name: row.name, category: row.category, price: row.price / 100, oldPrice: row.oldPrice ? row.oldPrice / 100 : undefined, image: row.image ?? demoProducts.find((item) => item.id === row.id)?.image ?? "", description: row.description, stock: row.stock, isNew: row.isNew, featured: row.featured };
@@ -53,12 +68,12 @@ export async function getCatalogPage(filters: CatalogFilters) {
         : desc(products.featured);
 
   try {
-    const [rows, countRows] = await Promise.all([
+    const [rows, countRows] = await withDatabaseTimeout(Promise.all([
       db.select({ id: products.id, name: products.name, category: categories.name, price: products.priceCents, oldPrice: products.compareAtCents, image: productImages.url, description: products.description, stock: products.stock, isNew: products.isNew, featured: products.featured })
         .from(products).innerJoin(categories, eq(products.categoryId, categories.id)).leftJoin(productImages, eq(productImages.productId, products.id))
         .where(predicate).orderBy(order, asc(productImages.sortOrder)).limit(pageSize).offset((currentPage - 1) * pageSize),
       db.select({ value: count() }).from(products).innerJoin(categories, eq(products.categoryId, categories.id)).where(predicate),
-    ]);
+    ]));
     const total = countRows[0]?.value ?? 0;
     const mapped: Product[] = rows.map(toProduct);
     return { products: mapped, total, page: currentPage, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)), source: "database" as const };

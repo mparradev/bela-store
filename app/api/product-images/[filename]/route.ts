@@ -1,8 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { getProductImagePath } from "@/lib/product-images";
 
-export const runtime = "nodejs";
-
 export async function GET(_request: Request, { params }: { params: Promise<{ filename: string }> }) {
   const { filename } = await params;
   const imagePath = getProductImagePath(filename);

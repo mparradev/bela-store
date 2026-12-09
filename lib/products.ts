@@ -2,6 +2,7 @@ import { storeConfig } from "@/lib/store-config";
 
 export type Product = {
   id: string;
+  slug?: string;
   name: string;
   category: string;
   price: number;

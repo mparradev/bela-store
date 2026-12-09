@@ -1,15 +1,14 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink } from "node:fs/promises";
-import { join } from "node:path";
 import sharp from "sharp";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
-const imageDirectory = join(process.cwd(), "storage", "product-images");
+const bucket = "product-images";
 const maxUploadBytes = 8 * 1024 * 1024;
 const maxPixels = 40_000_000;
 const acceptedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 const acceptedFormats = new Set(["jpeg", "png", "webp", "avif"]);
-const managedImagePattern = /^\/api\/product-images\/([\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})\.webp$/i;
+const supabaseImagePath = new RegExp(`/storage/v1/object/public/${bucket}/([^?]+)$`);
 
 export async function saveProductImage(file: File) {
   if (!acceptedMimeTypes.has(file.type) || file.size <= 0 || file.size > maxUploadBytes) {
@@ -23,25 +22,27 @@ export async function saveProductImage(file: File) {
     throw new Error("El archivo no es una imagen compatible o excede la resolución permitida.");
   }
 
-  const filename = `${randomUUID()}.webp`;
-  await mkdir(imageDirectory, { recursive: true });
-  await processor.rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 82, effort: 5 }).toFile(join(imageDirectory, filename));
-  return `/api/product-images/${filename}`;
+  const optimized = await processor.rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 82, effort: 5 }).toBuffer();
+  const path = `${randomUUID()}.webp`;
+  const { data, error } = await getSupabaseAdmin().storage.from(bucket).upload(path, optimized, {
+    contentType: "image/webp", cacheControl: "31536000", upsert: false,
+  });
+  if (error) throw new Error(`No se pudo guardar la imagen en Supabase Storage: ${error.message}`);
+  return getSupabaseAdmin().storage.from(bucket).getPublicUrl(data.path).data.publicUrl;
 }
 
 export async function removeProductImage(imageUrl: string) {
-  const match = managedImagePattern.exec(imageUrl);
-  if (!match) return;
+  let path: string | undefined;
   try {
-    await unlink(join(imageDirectory, `${match[1]}.webp`));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    const url = new URL(imageUrl);
+    const match = supabaseImagePath.exec(url.pathname);
+    if (match) path = decodeURIComponent(match[1]);
+  } catch {
+    return;
   }
-}
-
-export function getProductImagePath(filename: string) {
-  if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.webp$/i.test(filename)) return null;
-  return join(imageDirectory, filename);
+  if (!path) return;
+  const { error } = await getSupabaseAdmin().storage.from(bucket).remove([path]);
+  if (error) throw new Error(`No se pudo eliminar la imagen de Supabase Storage: ${error.message}`);
 }
 
 export const maxProductImageUploadBytes = maxUploadBytes;

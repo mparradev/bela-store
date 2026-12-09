@@ -1,14 +1,15 @@
 import { defineConfig } from "drizzle-kit";
+import { loadEnvConfig } from "@next/env";
 
-const url = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || "file:./local.db";
-const isRemote = url.startsWith("libsql://") || url.startsWith("https://");
+loadEnvConfig(process.cwd());
+
+const url = process.env.DATABASE_URL || "postgresql://postgres:postgres@127.0.0.1:5432/mimo_bazar";
 
 export default defineConfig({
-  dialect: isRemote ? "turso" : "sqlite",
+  dialect: "postgresql",
   schema: "./db/schema.ts",
-  out: "./db/migrations",
+  out: "./supabase/migrations",
   dbCredentials: {
     url,
-    ...(isRemote ? { authToken: process.env.TURSO_AUTH_TOKEN || process.env.DATABASE_AUTH_TOKEN || undefined } : {}),
   },
 });

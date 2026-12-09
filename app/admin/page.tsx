@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc, eq, inArray, like, or } from "drizzle-orm";
+import { desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, orderItems, orders, productImages, products } from "@/db/schema";
 import { archiveProduct, createProduct, isAdminAuthenticated, loginAdmin, logoutAdmin, restoreProduct, updateProduct } from "@/app/admin/actions";
@@ -97,7 +97,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   try {
     const [loadedCategories, loadedInventory, loadedOrders] = await Promise.all([
       db.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.active, true)).orderBy(categories.sortOrder, categories.name),
-      db.select({ id: products.id, name: products.name, sku: products.sku, priceCents: products.priceCents, compareAtCents: products.compareAtCents, stock: products.stock, status: products.status, categoryId: categories.id, category: categories.name, description: products.description, imageUrl: productImages.url, featured: products.featured, isNew: products.isNew }).from(products).innerJoin(categories, eq(products.categoryId, categories.id)).leftJoin(productImages, eq(productImages.productId, products.id)).where(searchQuery ? or(like(products.name, `%${searchQuery}%`), like(products.sku, `%${searchQuery}%`), like(categories.name, `%${searchQuery}%`)) : undefined).orderBy(desc(products.createdAt)),
+      db.select({ id: products.id, name: products.name, sku: products.sku, priceCents: products.priceCents, compareAtCents: products.compareAtCents, stock: products.stock, status: products.status, categoryId: categories.id, category: categories.name, description: products.description, imageUrl: productImages.url, featured: products.featured, isNew: products.isNew }).from(products).innerJoin(categories, eq(products.categoryId, categories.id)).leftJoin(productImages, eq(productImages.productId, products.id)).where(searchQuery ? or(ilike(products.name, `%${searchQuery}%`), ilike(products.sku, `%${searchQuery}%`), ilike(categories.name, `%${searchQuery}%`)) : undefined).orderBy(desc(products.createdAt)),
       db.select({ id: orders.id, orderNumber: orders.orderNumber, customerName: orders.customerName, customerEmail: orders.customerEmail, customerPhone: orders.customerPhone, customerDepartment: orders.customerDepartment, customerCity: orders.customerCity, shippingAddress: orders.shippingAddress, shippingReference: orders.shippingReference, subtotalCents: orders.subtotalCents, status: orders.status, createdAt: orders.createdAt }).from(orders).orderBy(desc(orders.createdAt)).limit(100),
     ]);
     categoryRows = loadedCategories;
@@ -123,7 +123,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     {query.archived && <p className="admin-success" role="status">Producto borrado de la tienda. Puedes restaurarlo desde el inventario.</p>}
     {query.restored && <p className="admin-success" role="status">Producto restaurado y publicado.</p>}
     {errorMessage(query.error) && <p className="admin-alert" role="alert">{errorMessage(query.error)}</p>}
-    {loadError && <p className="admin-alert" role="alert">No se pudo consultar la base de datos de la tienda. Verifica que Turso tenga las tablas creadas: descarga las variables de Vercel con <code>vercel env pull .env.local --environment=production</code> y ejecuta <code>npm run db:migrate</code>. Si la base está vacía, ejecuta también <code>npm run db:seed</code>.</p>}
+    {loadError && <p className="admin-alert" role="alert">No se pudo consultar Supabase. Comprueba <code>DATABASE_URL</code> en las variables de entorno y aplica el esquema con <code>npm run db:migrate</code>.</p>}
     {query.edit && !selectedProduct && <p className="admin-alert" role="alert">No encontramos el producto para editar.</p>}
 
     <div className="admin-columns">

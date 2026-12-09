@@ -1,43 +1,64 @@
 # MIMO BAZAR
 
-Storefront de demostración para un bazar boliviano, hecho con Next.js App Router, React, TypeScript, Tailwind CSS 4, Lucide y Zustand.
+Tienda de ejemplo creada con Next.js App Router, React, TypeScript, Tailwind CSS 4, Drizzle ORM y Supabase.
 
 ## Requisitos
 
 - Node.js 20.9 o posterior
 - npm
+- Un proyecto de Supabase
 
-## Instalar y ejecutar en local
+## Configurar Supabase
+
+1. Crea un proyecto en Supabase.
+2. En **Connect**, copia la cadena de conexión **Transaction pooler** (puerto `6543`) y reemplaza el marcador de contraseña por la contraseña de la base. Guárdala como `DATABASE_URL`.
+3. Copia la URL del proyecto a `SUPABASE_URL` y configura una clave **Secret** de servidor como `SUPABASE_SECRET_KEY`. También se admite el nombre antiguo `SUPABASE_SERVICE_ROLE_KEY`. Nunca uses ni publiques esta clave en código del navegador.
+4. En Storage, crea un bucket público llamado `product-images`. Las cargas y eliminaciones las realiza el servidor con la clave secreta; las imágenes de catálogo se sirven desde el CDN de Supabase.
+5. Copia `.env.example` a `.env.local` y completa las variables, junto con `AUTH_SECRET`, `ADMIN_PASSWORD` y `NEXT_PUBLIC_WHATSAPP_NUMBER`.
+6. Inicializa el esquema con `npm run db:migrate`. Para añadir los productos y categorías de demostración, ejecuta una sola vez `npm run db:seed`.
+
+## Deploy en Vercel
+
+1. Importa el repositorio en Vercel.
+2. En **Project Settings ? Environment Variables**, configura (al menos en **Production**):
+   - `DATABASE_URL` (Transaction pooler de Supabase, puerto 6543)
+   - `SUPABASE_URL`
+   - `SUPABASE_SECRET_KEY` (o `SUPABASE_SERVICE_ROLE_KEY`)
+   - `AUTH_SECRET`
+   - `ADMIN_PASSWORD`
+   - `NEXT_PUBLIC_WHATSAPP_NUMBER`
+   - (Opcional) `NEXT_PUBLIC_SITE_URL` � si lo omites, la app usa `https://${VERCEL_URL}` para `sitemap.xml` y `robots.txt`.
+3. Guarda y vuelve a desplegar (Redeploy).
+
+La portada y el cat�logo consultan Supabase; si la conexi�n falla, muestran un error en lugar de productos de demostraci�n. Las claves de API no sustituyen la contrase�a PostgreSQL de `DATABASE_URL`.
+## Ejecutar localmente
 
 ```bash
 npm install
-npm run setup:local
 npm run dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000). El catálogo de demostración carga 40 productos sin una base de datos ni credenciales externas. Las fotografías del demo provienen de Unsplash y requieren conexión a internet.
+Abre [http://localhost:3000](http://localhost:3000).
+
+## Comandos de base de datos
+
+- `npm run db:generate` — genera una migración SQL desde `db/schema.ts`.
+- `npm run db:migrate` — aplica las migraciones de `supabase/migrations`.
+- `npm run db:seed` — inserta los datos de demostración que falten.
+- `npm run db:setup` — ejecuta migraciones y luego la carga de demostración.
+
+La migración crea las tablas vacías; `db:seed` añade datos de muestra. Las filas existentes de otra base de datos no se importan automáticamente.
 
 ## Rutas
 
-- `/` — portada y colecciones
-- `/productos` — búsqueda, categorías, disponibilidad y ordenamiento; se sincronizan con parámetros de URL
-- `/productos/mimo-1` — detalle de producto
-- `/carrito` — carrito local persistido en el navegador
-- `/checkout` — registra el pedido pendiente y abre WhatsApp para coordinar envío y pago
-- `/admin` - private product management: create, edit, archive, restore, and search the inventory
+- `/` — portada y colecciones.
+- `/productos` — búsqueda, categorías, disponibilidad y ordenamiento.
+- `/productos/[slug]` — detalle del producto.
+- `/carrito` — carrito local del navegador.
+- `/checkout` — registra el pedido y prepara el mensaje de WhatsApp.
+- `/admin` — administración protegida por `ADMIN_PASSWORD` y `AUTH_SECRET`.
 
-`setup:local` crea `local.db` con tablas SQLite mediante libSQL y carga 8 categorías, 40 productos, banners y ajustes. Migraciones y seed son repetibles; el archivo de base local está ignorado por Git.
-
-## Turso / libSQL
-
-1. Instala y autentica la CLI de Turso (`turso auth login`).
-2. Crea una base: `turso db create mimo-bazar`.
-3. Copia la URL que devuelve `turso db show mimo-bazar --url` y genera un token con `turso db tokens create mimo-bazar`.
-4. Define `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` en el entorno con esos valores. También se aceptan `DATABASE_URL` y `DATABASE_AUTH_TOKEN`.
-5. Ejecuta `npm run db:migrate` para aplicar el esquema idempotente y `npm run db:seed` para cargar el catálogo demo cuando lo necesites.
-6. `npm run db:generate` genera SQL versionable desde `db/schema.ts`; revisa el archivo generado antes de adoptarlo en un flujo de migración de producción.
-
-En Vercel configura las variables desde Project Settings. Para entrar a `/admin`, define `ADMIN_PASSWORD` y `AUTH_SECRET` con valores propios. En local, copia `.env.example` a `.env.local`, completa esas variables y reinicia el servidor. Define también `NEXT_PUBLIC_WHATSAPP_NUMBER` con el número de la tienda en formato internacional y solo dígitos (por ejemplo, Bolivia: `591XXXXXXXX`). El checkout prepara el mensaje con productos, cantidades, totales y datos de contacto/entrega; el cliente lo envía desde WhatsApp y allí se coordinan el envío y el pago. Las imagenes se suben desde el formulario, se convierten a WebP con un maximo de 1600 x 1600 px y se guardan en `storage/product-images`; el endpoint publico es `/api/product-images/{uuid}.webp`. El original puede pesar hasta 8 MB (JPG, PNG, WebP o AVIF). En produccion, usa un volumen persistente para esa carpeta: el sistema de archivos local de Vercel no conserva uploads entre despliegues.
+Las imágenes cargadas se verifican y convierten a WebP (máximo 1600 × 1600 px) antes de almacenarse en Supabase Storage. Se aceptan JPG, PNG, WebP y AVIF de hasta 8 MB.
 
 ## Verificación
 
@@ -46,11 +67,3 @@ npm run lint
 npm run typecheck
 npm run build
 ```
-
-## Alcance actual y configuración pendiente
-
-Esta entrega es una base visual interactiva, no una tienda lista para cobrar. El catalogo y los productos nuevos se consultan desde libSQL con una alternativa de demostracion en memoria si no hay base disponible. La administracion de productos usa una contrasena compartida configurada por entorno; no hay gestion de usuarios administradores. Las imagenes se almacenan en el backend local y requieren almacenamiento persistente en produccion. El carrito se guarda en localStorage; el checkout registra pedidos pendientes con el detalle y datos ingresados, y abre WhatsApp para coordinar el pago directamente con la tienda. El carrito se vacía solo cuando el pedido quedó registrado. No hay pasarela de pagos ni descuento automático de inventario. Los botones de favoritos solo cambian su estado durante la vista actual. El número de WhatsApp, informacion comercial y politicas deben configurarse con datos reales antes de publicar.
-
-Para completar un despliegue de producción se deberán conectar los servicios ya preparados (Turso/libSQL, Auth.js y Vercel Blob), implementar acciones de servidor para el catálogo y el checkout que validen inventario y precios, y confirmar los métodos de entrega y pago disponibles. No uses la página `/admin` como un panel protegido: aún no implementa autenticación.
-
-Define `NEXT_PUBLIC_SITE_URL` con el dominio público al desplegar para generar sitemap y robots con la URL correcta.

@@ -4,7 +4,7 @@ export const storeConfig = {
   currencyCode: "BOB",
   currencySymbol: "Bs",
   locale: "es-BO",
-  announcement: "Un detalle bonito para cada día · Envíos a todo Bolivia · Compra fácil y segura",
+  announcement: "Um detalhe especial para cada dia · Entregas em toda a Bolívia · Compra fácil e segura",
   contact: { phone: "", email: "", whatsapp: "" },
   social: { instagram: "", facebook: "" },
 };

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, orderItems, orders, productImages, products } from "@/db/schema";
-import { archiveProduct, createProduct, isAdminAuthenticated, loginAdmin, logoutAdmin, restoreProduct, updateProduct } from "@/app/admin/actions";
+import { archiveProduct, createProduct, restoreProduct, updateProduct } from "@/app/admin/actions";
 
 export const instant = false;
 
@@ -42,13 +42,11 @@ const money = new Intl.NumberFormat("es-BO", { style: "currency", currency: "BOB
 const inventoryPageSize = 10;
 
 function errorMessage(error?: string) {
-  if (error === "login") return "La contraseña no es correcta o falta configurar ADMIN_PASSWORD y AUTH_SECRET.";
-  if (error === "auth") return "Tu sesión terminó. Ingresa de nuevo para continuar.";
-  if (error === "fields") return "Revisa los campos: precio, stock, imagen y datos del producto.";
-  if (error === "image") return "No se pudo procesar la imagen. Usa JPG, PNG, WebP o AVIF de hasta 8 MB.";
-  if (error === "category") return "La categoría seleccionada ya no está disponible.";
-  if (error === "save") return "No se pudo guardar. Verifica la conexión con la base de datos y vuelve a intentar.";
-  if (error === "missing") return "Ese producto ya no existe. Actualiza la lista e intenta de nuevo.";
+  if (error === "fields") return "Confira os campos: preço, estoque, imagem e dados do produto.";
+  if (error === "image") return "Não foi possível processar a imagem. Use JPG, PNG, WebP ou AVIF de até 8 MB.";
+  if (error === "category") return "A categoria selecionada não está mais disponível.";
+  if (error === "save") return "Não foi possível salvar. Verifique a conexão com o banco de dados e tente novamente.";
+  if (error === "missing") return "Esse produto não existe mais. Atualize a lista e tente novamente.";
   return undefined;
 }
 
@@ -57,35 +55,23 @@ function ProductForm({ categories: categoryRows, product }: { categories: Array<
   const prefix = product ? "edit" : "new";
   return <form action={action} className="admin-form">
     {product && <input type="hidden" name="productId" value={product.id} />}
-    <label htmlFor={`${prefix}-name`}>Nombre del producto</label><input id={`${prefix}-name`} name="name" required maxLength={140} defaultValue={product?.name} placeholder="Ej. Robot explorador" />
-    <label htmlFor={`${prefix}-category`}>Categoría</label><select id={`${prefix}-category`} name="categoryId" required defaultValue={product?.categoryId ?? ""}><option value="" disabled>Selecciona una categoría</option>{categoryRows.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
-    <div className="admin-form-row"><div><label htmlFor={`${prefix}-price`}>Precio (Bs)</label><input id={`${prefix}-price`} name="price" type="number" min="0.01" step="0.01" required defaultValue={product ? product.priceCents / 100 : undefined} placeholder="89.90" /></div><div><label htmlFor={`${prefix}-compare`}>Precio anterior (Bs)</label><input id={`${prefix}-compare`} name="compareAt" type="number" min="0.01" step="0.01" defaultValue={product?.compareAtCents ? product.compareAtCents / 100 : undefined} placeholder="Opcional" /></div></div>
-    <div className="admin-form-row"><div><label htmlFor={`${prefix}-stock`}>Unidades en stock</label><input id={`${prefix}-stock`} name="stock" type="number" min="0" step="1" required defaultValue={product?.stock ?? 0} /></div><div><label htmlFor={`${prefix}-status`}>Visibilidad</label><select id={`${prefix}-status`} name="status" defaultValue={product?.status ?? "ACTIVE"}><option value="ACTIVE">Publicado</option><option value="DRAFT">Borrador</option><option value="ARCHIVED">Borrado</option></select></div></div>
-    <label htmlFor={`${prefix}-image-file`}>{product ? "Reemplazar imagen (opcional)" : "Imagen del producto"}</label><input id={`${prefix}-image-file`} name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" required={!product} />
-    {product && <><input type="hidden" name="currentImageUrl" value={product.imageUrl} />{product.imageUrl && <a className="admin-current-image" href={product.imageUrl} target="_blank" rel="noreferrer">Ver imagen actual</a>}</>}
-    <label htmlFor={`${prefix}-description`}>Descripción</label><textarea id={`${prefix}-description`} name="description" required maxLength={3000} defaultValue={product?.description} placeholder="Describe el producto, sus materiales y detalles." />
-    <label className="admin-checkbox"><input name="featured" type="checkbox" defaultChecked={product?.featured ?? false} /> Destacar en la tienda</label><label className="admin-checkbox"><input name="isNew" type="checkbox" defaultChecked={product?.isNew ?? false} /> Marcar como novedad</label>
-    <button className="button button-primary" type="submit">{product ? "Guardar cambios" : "Guardar producto"}</button>
-    <small>Formatos JPG, PNG, WebP o AVIF. El servidor optimiza la imagen y limita el archivo original a 8 MB.</small>
-    {product && <Link className="admin-cancel-edit" href="/admin">Cancelar edición</Link>}
+    <label htmlFor={`${prefix}-name`}>Nome do produto</label><input id={`${prefix}-name`} name="name" required maxLength={140} defaultValue={product?.name} placeholder="Ex.: Robô explorador" />
+    <label htmlFor={`${prefix}-category`}>Categoria</label><select id={`${prefix}-category`} name="categoryId" required defaultValue={product?.categoryId ?? ""}><option value="" disabled>Selecione una categoría</option>{categoryRows.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
+    <div className="admin-form-row"><div><label htmlFor={`${prefix}-price`}>Preço (Bs)</label><input id={`${prefix}-price`} name="price" type="number" min="0.01" step="0.01" required defaultValue={product ? product.priceCents / 100 : undefined} placeholder="89.90" /></div><div><label htmlFor={`${prefix}-compare`}>Preço anterior (Bs)</label><input id={`${prefix}-compare`} name="compareAt" type="number" min="0.01" step="0.01" defaultValue={product?.compareAtCents ? product.compareAtCents / 100 : undefined} placeholder="Opcional" /></div></div>
+    <div className="admin-form-row"><div><label htmlFor={`${prefix}-stock`}>Unidades em estoque</label><input id={`${prefix}-stock`} name="stock" type="number" min="0" step="1" required defaultValue={product?.stock ?? 0} /></div><div><label htmlFor={`${prefix}-status`}>Visibilidade</label><select id={`${prefix}-status`} name="status" defaultValue={product?.status ?? "ACTIVE"}><option value="ACTIVE">Publicado</option><option value="DRAFT">Rascunho</option><option value="ARCHIVED">Arquivado</option></select></div></div>
+    <label htmlFor={`${prefix}-image-file`}>{product ? "Substituir imagem (opcional)" : "Imagem do produto"}</label><input id={`${prefix}-image-file`} name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" required={!product} />
+    {product && <><input type="hidden" name="currentImageUrl" value={product.imageUrl} />{product.imageUrl && <a className="admin-current-image" href={product.imageUrl} target="_blank" rel="noreferrer">Ver imagem atual</a>}</>}
+    <label htmlFor={`${prefix}-description`}>Descrição</label><textarea id={`${prefix}-description`} name="description" required maxLength={3000} defaultValue={product?.description} placeholder="Descreva o produto, seus materiais e detalhes." />
+    <label className="admin-checkbox"><input name="featured" type="checkbox" defaultChecked={product?.featured ?? false} /> Destacar na loja</label><label className="admin-checkbox"><input name="isNew" type="checkbox" defaultChecked={product?.isNew ?? false} /> Marcar como novidade</label>
+    <button className="button button-primary" type="submit">{product ? "Salvar alterações" : "Salvar produto"}</button>
+    <small>Formatos JPG, PNG, WebP ou AVIF. A imagem é otimizada e o arquivo original pode ter até 8 MB.</small>
+    {product && <Link className="admin-cancel-edit" href="/admin">Cancelar edição</Link>}
   </form>;
 }
 
 export default async function AdminPage({ searchParams }: AdminPageProps) {
   const query = await searchParams;
   const searchQuery = (Array.isArray(query.q) ? query.q[0] : query.q)?.trim() ?? "";
-  const authenticated = await isAdminAuthenticated();
-  const envReady = Boolean(process.env.ADMIN_PASSWORD && process.env.AUTH_SECRET);
-
-  if (!authenticated) {
-    return <main className="wrap account-panel admin-page"><section className="notice-box admin-login"><span className="eyebrow">PANEL PRIVADO</span><h1>Administración MIMO</h1><p>Ingresa la contraseña de administración para gestionar el catálogo.</p>
-      {!envReady && <p className="admin-alert">Primero configura <code>ADMIN_PASSWORD</code> y <code>AUTH_SECRET</code> en tu archivo de entorno y reinicia el servidor.</p>}
-      {errorMessage(query.error) && <p className="admin-alert" role="alert">{errorMessage(query.error)}</p>}
-      <form action={loginAdmin} className="admin-form"><label htmlFor="admin-password">Contraseña</label><input id="admin-password" name="password" type="password" autoComplete="current-password" required disabled={!envReady} /><button className="button button-primary" type="submit" disabled={!envReady}>Entrar al panel</button></form>
-      <Link className="text-link" href="/productos">Volver a la tienda</Link>
-    </section></main>;
-  }
-
   let categoryRows: Array<{ id: string; name: string }> = [];
   let inventory: AdminProduct[] = [];
   let selectedProduct: AdminProduct | undefined;
@@ -117,29 +103,29 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   }
 
   return <main className="wrap account-panel admin-page">
-    <div className="admin-heading"><div><span className="eyebrow">PANEL DE TIENDA</span><h1>Administración MIMO</h1><p>Agrega productos, actualiza sus datos y gestiona su publicación.</p></div><form action={logoutAdmin}><button className="button button-outline" type="submit">Cerrar sesión</button></form></div>
-    {query.created && <p className="admin-success" role="status">Producto guardado.</p>}
-    {query.updated && <p className="admin-success" role="status">Cambios guardados correctamente.</p>}
-    {query.archived && <p className="admin-success" role="status">Producto borrado de la tienda. Puedes restaurarlo desde el inventario.</p>}
-    {query.restored && <p className="admin-success" role="status">Producto restaurado y publicado.</p>}
+    <div className="admin-heading"><div><span className="eyebrow">PAINEL DA LOJA</span><h1>Administração MIMO</h1><p>Adicione produtos, atualize seus dados e gerencie sua publicação.</p></div></div>
+    {query.created && <p className="admin-success" role="status">Produto salvo.</p>}
+    {query.updated && <p className="admin-success" role="status">Altera??es salvas com sucesso.</p>}
+    {query.archived && <p className="admin-success" role="status">Produto arquivado. Voc? pode restaur?-lo no inventário.</p>}
+    {query.restored && <p className="admin-success" role="status">Produto restaurado e publicado.</p>}
     {errorMessage(query.error) && <p className="admin-alert" role="alert">{errorMessage(query.error)}</p>}
     {loadError && <p className="admin-alert" role="alert">No se pudo consultar Supabase. Comprueba <code>DATABASE_URL</code> en las variables de entorno y aplica el esquema con <code>npm run db:migrate</code>.</p>}
-    {query.edit && !selectedProduct && <p className="admin-alert" role="alert">No encontramos el producto para editar.</p>}
+    {query.edit && !selectedProduct && <p className="admin-alert" role="alert">Produto não encontrado para edição.</p>}
 
     <div className="admin-columns">
       <section className="checkout-form admin-card">
-        <span className="eyebrow">CATÁLOGO</span><h2>{selectedProduct ? "Editar producto" : "Agregar producto"}</h2><p>{selectedProduct ? "Actualiza los datos del producto y guarda los cambios." : "Completa la información para agregar un producto a tu tienda."}</p>
-        {categoryRows.length === 0 ? <p className="admin-alert">No hay categorías disponibles. Comprueba la conexión y el esquema de la base de datos de producción.</p> : <ProductForm categories={categoryRows} product={selectedProduct} />}
+        <span className="eyebrow">CATÁLOGO</span><h2>{selectedProduct ? "Editar produto" : "Adicionar producto"}</h2><p>{selectedProduct ? "Atualize os dados do produto e salve as alterações." : "Completa la información para agregar un producto a tu tienda."}</p>
+        {categoryRows.length === 0 ? <p className="admin-alert">Não há categorias disponíveis. Verifique a conexão e o esquema do banco de dados.</p> : <ProductForm categories={categoryRows} product={selectedProduct} />}
       </section>
 
-      <section className="admin-card admin-inventory"><div className="admin-inventory-heading"><div><span className="eyebrow">INVENTARIO</span><h2>Productos ({inventoryTotal})</h2></div><Link className="text-link" href="/productos">Ver catálogo</Link></div>
-        <form className="admin-inventory-search" action="/admin" method="get"><label className="sr-only" htmlFor="admin-inventory-search">Buscar por nombre, SKU o categoría</label><input id="admin-inventory-search" name="q" type="search" defaultValue={searchQuery} placeholder="Nombre, SKU o categoría" /><button className="button button-outline" type="submit">Buscar</button>{searchQuery && <Link href="/admin">Limpiar</Link>}</form>
-        {inventory.length ? <div className="admin-product-list">{inventory.map((item) => <article className="admin-product-row" key={item.id}><div className="admin-product-thumb" role="img" aria-label={item.name} style={item.imageUrl ? { backgroundImage: `url("${item.imageUrl}")` } : undefined} /><div className="admin-product-details"><b>{item.name}</b><small>{item.category} · {item.sku}</small><small>{item.stock} unidades · {money.format(item.priceCents / 100)}</small><span className={`admin-status admin-status-${item.status.toLowerCase()}`}>{item.status === "ACTIVE" ? "Publicado" : item.status === "DRAFT" ? "Borrador" : "Borrado"}</span></div><div className="admin-product-actions"><Link className="admin-action-link" href={`/admin?edit=${encodeURIComponent(item.id)}`}>Editar</Link>{item.status === "ARCHIVED" ? <form action={restoreProduct}><input type="hidden" name="productId" value={item.id} /><button className="admin-action-link" type="submit">Restaurar</button></form> : <form action={archiveProduct}><input type="hidden" name="productId" value={item.id} /><button className="admin-action-link admin-delete-action" type="submit" aria-label={`Borrar ${item.name}`}>Borrar</button></form>}</div></article>)}</div> : <p className="admin-empty">{searchQuery ? `No encontramos productos para “${searchQuery}”.` : "Todavía no hay productos guardados."}</p>}
-        {inventoryTotalPages > 1 && <nav className="admin-pagination" aria-label="Paginación del inventario">{inventoryPage > 1 ? <Link href={`/admin?${new URLSearchParams({ ...(searchQuery ? { q: searchQuery } : {}), inventoryPage: String(inventoryPage - 1) })}`}>Anterior</Link> : <span aria-disabled="true">Anterior</span>}<span>Página {inventoryPage} de {inventoryTotalPages}</span>{inventoryPage < inventoryTotalPages ? <Link href={`/admin?${new URLSearchParams({ ...(searchQuery ? { q: searchQuery } : {}), inventoryPage: String(inventoryPage + 1) })}`}>Siguiente</Link> : <span aria-disabled="true">Siguiente</span>}</nav>}
+      <section className="admin-card admin-inventory"><div className="admin-inventory-heading"><div><span className="eyebrow">ESTOQUE</span><h2>Produtos ({inventoryTotal})</h2></div><Link className="text-link" href="/productos">Ver catálogo</Link></div>
+        <form className="admin-inventory-search" action="/admin" method="get"><label className="sr-only" htmlFor="admin-inventory-search">Buscar por nome, SKU ou categoria</label><input id="admin-inventory-search" name="q" type="search" defaultValue={searchQuery} placeholder="Nome, SKU ou categoria" /><button className="button button-outline" type="submit">Buscar</button>{searchQuery && <Link href="/admin">Limpar</Link>}</form>
+        {inventory.length ? <div className="admin-product-list">{inventory.map((item) => <article className="admin-product-row" key={item.id}><div className="admin-product-thumb" role="img" aria-label={item.name} style={item.imageUrl ? { backgroundImage: `url("${item.imageUrl}")` } : undefined} /><div className="admin-product-details"><b>{item.name}</b><small>{item.category} · {item.sku}</small><small>{item.stock} unidades · {money.format(item.priceCents / 100)}</small><span className={`admin-status admin-status-${item.status.toLowerCase()}`}>{item.status === "ACTIVE" ? "Publicado" : item.status === "DRAFT" ? "Rascunho" : "Arquivado"}</span></div><div className="admin-product-actions"><Link className="admin-action-link" href={`/admin?edit=${encodeURIComponent(item.id)}`}>Editar</Link>{item.status === "ARCHIVED" ? <form action={restoreProduct}><input type="hidden" name="productId" value={item.id} /><button className="admin-action-link" type="submit">Restaurar</button></form> : <form action={archiveProduct}><input type="hidden" name="productId" value={item.id} /><button className="admin-action-link admin-delete-action" type="submit" aria-label={`Arquivar ${item.name}`}>Arquivar</button></form>}</div></article>)}</div> : <p className="admin-empty">{searchQuery ? `Nenhum produto encontrado para “${searchQuery}”.` : "Ainda não há produtos cadastrados."}</p>}
+        {inventoryTotalPages > 1 && <nav className="admin-pagination" aria-label="Paginação del inventario">{inventoryPage > 1 ? <Link href={`/admin?${new URLSearchParams({ ...(searchQuery ? { q: searchQuery } : {}), inventoryPage: String(inventoryPage - 1) })}`}>Anterior</Link> : <span aria-disabled="true">Anterior</span>}<span>Página {inventoryPage} de {inventoryTotalPages}</span>{inventoryPage < inventoryTotalPages ? <Link href={`/admin?${new URLSearchParams({ ...(searchQuery ? { q: searchQuery } : {}), inventoryPage: String(inventoryPage + 1) })}`}>Próxima</Link> : <span aria-disabled="true">Próxima</span>}</nav>}
       </section>
     </div>
-    <section className="admin-card admin-orders" id="pedidos"><div className="admin-inventory-heading"><div><span className="eyebrow">VENTAS</span><h2>Pedidos ({adminOrders.length}{adminOrders.length === 100 ? "+" : ""})</h2></div><small>Últimos 100 pedidos</small></div>
-      {adminOrders.length ? <div className="admin-order-list">{adminOrders.map((order) => <article className="admin-order" key={order.id}><header><div><b>{order.orderNumber}</b><small>{new Intl.DateTimeFormat("es-BO", { dateStyle: "medium", timeStyle: "short" }).format(order.createdAt)}</small></div><span className="admin-status">Pendiente</span></header><div className="admin-order-customer"><b>{order.customerName}</b><small>{order.customerPhone} · {order.customerEmail}</small><small>{order.customerDepartment}, {order.customerCity} · {order.shippingAddress}</small>{order.shippingReference && <small>Referencia: {order.shippingReference}</small>}</div><div className="admin-order-items">{order.items.map((item) => <div key={`${order.id}-${item.sku}`}><span>{item.quantity} × {item.productName} <small>({item.sku})</small></span><b>{money.format(item.quantity * item.unitPriceCents / 100)}</b></div>)}</div><footer><span>Envío por confirmar</span><b>Total estimado: {money.format(order.subtotalCents / 100)}</b></footer></article>)}</div> : <p className="admin-empty">Todavía no hay pedidos registrados.</p>}
+    <section className="admin-card admin-orders" id="pedidos"><div className="admin-inventory-heading"><div><span className="eyebrow">VENDAS</span><h2>Pedidos ({adminOrders.length}{adminOrders.length === 100 ? "+" : ""})</h2></div><small>Últimos 100 pedidos</small></div>
+      {adminOrders.length ? <div className="admin-order-list">{adminOrders.map((order) => <article className="admin-order" key={order.id}><header><div><b>{order.orderNumber}</b><small>{new Intl.DateTimeFormat("es-BO", { dateStyle: "medium", timeStyle: "short" }).format(order.createdAt)}</small></div><span className="admin-status">Pendente</span></header><div className="admin-order-customer"><b>{order.customerName}</b><small>{order.customerPhone} · {order.customerEmail}</small><small>{order.customerDepartment}, {order.customerCity} · {order.shippingAddress}</small>{order.shippingReference && <small>Referência: {order.shippingReference}</small>}</div><div className="admin-order-items">{order.items.map((item) => <div key={`${order.id}-${item.sku}`}><span>{item.quantity} × {item.productName} <small>({item.sku})</small></span><b>{money.format(item.quantity * item.unitPriceCents / 100)}</b></div>)}</div><footer><span>Envio a confirmar</span><b>Total estimado: {money.format(order.subtotalCents / 100)}</b></footer></article>)}</div> : <p className="admin-empty">Ainda não há pedidos registrados.</p>}
     </section>
   </main>;
 }

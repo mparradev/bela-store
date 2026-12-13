@@ -1,2 +1,2 @@
 import { InfoPage } from "@/components/info-page";
-export default function ReturnsPage() { return <InfoPage title="Cambios y devoluciones" description="Las condiciones de cambio y devolución todavía no han sido definidas por el negocio." />; }
+export default function ReturnsPage() { return <InfoPage title="Trocas e devoluções" description="As condições de troca e devolução ainda não foram definidas pela loja." />; }

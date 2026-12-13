@@ -11,8 +11,8 @@ export function RouteError({ error, reset }: { error: Error & { digest?: string 
   return <main className="wrap route-error" role="alert">
     <span className="eyebrow">MIMO BAZAR</span>
     <h1>No pudimos abrir esta página</h1>
-    <p>Hubo un problema al cargar el contenido. Puedes intentarlo de nuevo o volver al inicio.</p>
-    {error.digest && <small>Referencia: {error.digest}</small>}
-    <div className="route-error-actions"><button className="button button-primary" onClick={() => reset()}>Intentar de nuevo</button><Link className="button button-outline" href="/">Volver al inicio</Link></div>
+    <p>Houve um problema ao carregar o conteúdo. Tente novamente ou volte ao início.</p>
+    {error.digest && <small>Referência: {error.digest}</small>}
+    <div className="route-error-actions"><button className="button button-primary" onClick={() => reset()}>Tentar novamente</button><Link className="button button-outline" href="/">Voltar ao início</Link></div>
   </main>;
 }

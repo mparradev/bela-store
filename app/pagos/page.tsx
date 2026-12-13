@@ -1,2 +1,2 @@
 import { InfoPage } from "@/components/info-page";
-export default function PaymentsPage() { return <InfoPage title="Formas de pago" description="Las opciones de transferencia, QR y pago al recibir son solo una vista referencial; no se aceptan pagos en este demo." />; }
+export default function PaymentsPage() { return <InfoPage title="Formas de pagamento" description="As opções de transferência, QR e pagamento na entrega são apenas ilustrativas; esta demonstração não aceita pagamentos." />; }

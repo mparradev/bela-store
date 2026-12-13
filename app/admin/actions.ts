@@ -1,7 +1,6 @@
 "use server";
 
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
@@ -9,7 +8,6 @@ import { db } from "@/db";
 import { categories, orderItems, orders, productImages, products } from "@/db/schema";
 import { removeProductImage, saveProductImage } from "@/lib/product-images";
 
-const cookieName = "mimo_admin_session";
 
 type CheckoutOrderInput = {
   fullName: string;
@@ -33,12 +31,12 @@ export async function createCheckoutOrder(input: CheckoutOrderInput) {
   const reference = clean(input?.reference, 240);
   const cartItems = Array.isArray(input?.items) ? input.items : [];
   if (!fullName || !/^\S+@\S+\.\S+$/.test(email) || !phone || !department || !city || !address || cartItems.length < 1 || cartItems.length > 50) {
-    return { ok: false as const, error: "Revisa tus datos e intenta nuevamente." };
+    return { ok: false as const, error: "Confira seus dados e tente novamente." };
   }
   const quantities = new Map<string, number>();
   for (const item of cartItems) {
     if (!item || typeof item.productId !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
-      return { ok: false as const, error: "El carrito contiene productos o cantidades inválidas." };
+      return { ok: false as const, error: "O carrinho contém produtos ou quantidades inválidas." };
     }
     quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
   }
@@ -47,7 +45,7 @@ export async function createCheckoutOrder(input: CheckoutOrderInput) {
     const currentProducts = await db.select({ id: products.id, name: products.name, sku: products.sku, priceCents: products.priceCents, stock: products.stock, status: products.status })
       .from(products).where(inArray(products.id, productIds));
     if (currentProducts.length !== productIds.length || currentProducts.some((product) => product.status !== "ACTIVE" || (quantities.get(product.id) ?? 0) > product.stock)) {
-      return { ok: false as const, error: "Algún producto ya no está disponible o no tiene suficiente stock. Actualiza tu carrito." };
+      return { ok: false as const, error: "Algum produto não está disponível ou não tem estoque suficiente. Atualize seu carrinho." };
     }
 
     const id = randomUUID();
@@ -78,53 +76,8 @@ export async function createCheckoutOrder(input: CheckoutOrderInput) {
     };
   } catch (error) {
     console.error("No se pudo guardar el pedido.", error);
-    return { ok: false as const, error: "No se pudo registrar el pedido. Tu carrito sigue intacto; intenta nuevamente." };
+    return { ok: false as const, error: "Não foi possível registrar o pedido. Seu carrinho continua intacto; tente novamente." };
   }
-}
-
-function safeEqual(left: string, right: string) {
-  const leftBuffer = Buffer.from(left);
-  const rightBuffer = Buffer.from(right);
-  return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
-}
-
-function sessionToken() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) return null;
-  return createHmac("sha256", secret).update("mimo-admin-session-v1").digest("hex");
-}
-
-export async function isAdminAuthenticated() {
-  const token = sessionToken();
-  if (!token) return false;
-  const cookieStore = await cookies();
-  const cookie = cookieStore.get(cookieName)?.value;
-  return Boolean(cookie && safeEqual(cookie, token));
-}
-
-export async function loginAdmin(formData: FormData) {
-  const expectedPassword = process.env.ADMIN_PASSWORD;
-  const token = sessionToken();
-  const password = String(formData.get("password") ?? "");
-  if (!expectedPassword || !token || !safeEqual(password, expectedPassword)) {
-    redirect("/admin?error=login");
-  }
-
-  const cookieStore = await cookies();
-  cookieStore.set(cookieName, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    path: "/admin",
-    maxAge: 60 * 60 * 12,
-  });
-  redirect("/admin");
-}
-
-export async function logoutAdmin() {
-  const cookieStore = await cookies();
-  cookieStore.delete(cookieName);
-  redirect("/admin");
 }
 
 function slugify(value: string) {
@@ -133,7 +86,6 @@ function slugify(value: string) {
 }
 
 export async function createProduct(formData: FormData) {
-  if (!(await isAdminAuthenticated())) redirect("/admin?error=auth");
 
   const name = String(formData.get("name") ?? "").trim();
   const categoryId = String(formData.get("categoryId") ?? "");
@@ -214,7 +166,6 @@ function readProductInput(formData: FormData) {
 }
 
 export async function updateProduct(formData: FormData) {
-  if (!(await isAdminAuthenticated())) redirect("/admin?error=auth");
   const id = String(formData.get("productId") ?? "");
   const values = readProductInput(formData);
   if (!id || !values) redirect("/admin?error=fields");
@@ -278,7 +229,6 @@ export async function restoreProduct(formData: FormData) {
 }
 
 async function changeProductStatus(formData: FormData, status: "ACTIVE" | "ARCHIVED") {
-  if (!(await isAdminAuthenticated())) redirect("/admin?error=auth");
   const id = String(formData.get("productId") ?? "");
   if (!id) redirect("/admin?error=missing");
   const [existing] = await db.select({ id: products.id, slug: products.slug }).from(products).where(eq(products.id, id)).limit(1);
